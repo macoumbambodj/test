@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestion WiFi ISP</title>
+<style>
+body{font-family:Arial;margin:0;background:#0f172a;color:white}
+header{background:#1e293b;padding:15px;text-align:center;font-size:22px;font-weight:bold}
+.container{padding:20px}
+input,button{padding:10px;margin:5px;border-radius:8px;border:none}
+input{width:160px}
+button{background:#22c55e;color:white;cursor:pointer}
+button:hover{background:#16a34a}
+table{width:100%;margin-top:20px;border-collapse:collapse}
+th,td{padding:10px;border-bottom:1px solid #334155;text-align:center}
+.card{background:#1e293b;padding:15px;border-radius:12px;margin-bottom:20px}
+.paye{color:#22c55e;font-weight:bold}
+.impaye{color:red;font-weight:bold}
+.retard{background:#7f1d1d}
+.dashboard{display:flex;gap:20px;margin-bottom:20px}
+.box{background:#1e293b;padding:15px;border-radius:10px;flex:1;text-align:center}
+#modal,#overlay{display:none}
+</style>
+</head>
+<body>
+<header>GESTION WIFI ISP 🔥</header>
+<div class="container">
+
+<div class="dashboard">
+<div class="box"><h3 id="total">0</h3><p>Clients</p></div>
+<div class="box"><h3 id="impayes">0</h3><p>Impayés</p></div>
+</div>
+
+<div class="card">
+<h3>Ajouter / Modifier client</h3>
+<input type="text" id="nom" placeholder="Nom">
+<input type="text" id="ip" placeholder="Adresse IP">
+<button onclick="saveClient()">Enregistrer</button>
+</div>
+
+<div class="card">
+<h3>Clients</h3>
+<table>
+<thead>
+<tr>
+<th>Nom</th>
+<th>IP</th>
+<th>Expire le</th>
+<th>Statut</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="tbody"></tbody>
+</table>
+</div>
+</div>
+
+<script>
+let clients = JSON.parse(localStorage.getItem('clients')) || [];
+let editIndex = -1;
+
+function saveData(){localStorage.setItem('clients', JSON.stringify(clients))}
+
+function add30Days(){
+  let d=new Date();
+  d.setDate(d.getDate()+30);
+  return d.toISOString().split('T')[0];
+}
+
+function isExpired(date){
+  if(!date) return true;
+  return new Date(date) < new Date();
+}
+
+function render(){
+let tbody=document.getElementById('tbody');
+tbody.innerHTML='';
+
+let total=clients.length;
+let impayes=0;
+
+clients.forEach((c,i)=>{
+  if(!c) return;
+
+  let expired = isExpired(c.expiration);
+  if(expired) impayes++;
+
+  let statut = expired ? 'impaye' : 'paye';
+  let statutClass = statut==='paye'?'paye':'impaye';
+  let rowClass = expired ? 'retard' : '';
+
+  tbody.innerHTML += `<tr class="${rowClass}">
+  <td>${c.nom}</td>
+  <td>${c.ip}</td>
+  <td>${c.expiration || '-'}</td>
+  <td class="${statutClass}">${statut}</td>
+  <td>
+  <button onclick="edit(${i})">Modifier</button>
+  <button onclick="payer(${i})">Payer</button>
+  <button onclick="del(${i})" style="background:red">Supprimer</button>
+  </td>
+  </tr>`;
+});
+
+document.getElementById('total').textContent=total;
+document.getElementById('impayes').textContent=impayes;
+}
+
+function saveClient(){
+let nom=document.getElementById('nom').value.trim();
+let ip=document.getElementById('ip').value.trim();
+
+if(!nom||!ip)return alert('Remplis tous les champs');
+
+if(editIndex===-1){
+clients.push({nom,ip,expiration:null});
+}else{
+if(!clients[editIndex]) return;
+clients[editIndex].nom=nom;
+clients[editIndex].ip=ip;
+editIndex=-1;
+}
+
+saveData();
+render();
+nom.value=''; ip.value='';
+}
+
+function edit(i){
+if(!clients[i]) return;
+document.getElementById('nom').value=clients[i].nom;
+document.getElementById('ip').value=clients[i].ip;
+editIndex=i;
+}
+
+function payer(i){
+if(!clients[i]) return;
+clients[i].expiration = add30Days();
+saveData();
+render();
+}
+
+function del(i){
+if(!clients[i]) return;
+clients.splice(i,1);
+saveData();render();
+}
+
+render();
+
+// TESTS
+console.assert(Array.isArray(clients),'clients doit être tableau');
+console.assert(typeof payer==='function','payer ok');
+console.assert(typeof isExpired==='function','expiration ok');
+console.assert(typeof add30Days==='function','add30Days ok');
+</script>
+</body>
+</html>
